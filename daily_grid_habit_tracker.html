@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101114">
+<title>Daily Grid — Habit Tracker</title>
+<style>
+:root{color-scheme:dark;--bg:#0d0e11;--panel:#15171c;--panel2:#1b1e24;--text:#f3f4f6;--muted:#9298a4;--line:#292d35;--green:#43d58a;--yellow:#f2c94c;--red:#f16f76;--blue:#7ca8ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#20252c 0%,var(--bg) 55%);color:var(--text);font:15px/1.45 system-ui,-apple-system,Segoe UI,sans-serif;min-height:100vh}
+.wrap{max-width:1100px;margin:auto;padding:28px 22px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:22px}.brand{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:750}.today{color:var(--muted);font-size:13px}
+h1{font-size:clamp(27px,5vw,40px);line-height:1.1;margin:0 0 8px;letter-spacing:-.04em}.sub{color:var(--muted);margin:0 0 25px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}.stat,.panel{background:linear-gradient(145deg,#191c22,#13151a);border:1px solid var(--line);border-radius:17px}.stat{padding:15px 17px}.stat small{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}.stat strong{font-size:25px;letter-spacing:-.03em}
+.panel{padding:18px;margin-bottom:18px}.section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.section-head h2{font-size:17px;margin:0}.muted{color:var(--muted);font-size:12px}
+button,input{font:inherit}button{border:1px solid var(--line);background:var(--panel2);color:var(--text);padding:9px 13px;border-radius:10px;cursor:pointer;transition:.15s}button:hover{border-color:#596170;filter:brightness(1.12)}button.primary{background:var(--green);color:#07140d;border-color:var(--green);font-weight:750}button.danger{color:#ff9da2}
+.day-list{display:grid;gap:9px}.habit{display:flex;align-items:center;gap:12px;padding:12px;background:#101217;border:1px solid var(--line);border-radius:12px}.habit input[type=checkbox]{appearance:none;width:23px;height:23px;border:1.5px solid #59616d;border-radius:7px;display:grid;place-items:center;flex:none;margin:0;cursor:pointer}.habit input:checked{background:var(--green);border-color:var(--green)}.habit input:checked:after{content:"✓";font-weight:900;color:#07140d}.habit-name{flex:1;min-width:0}.habit-name.done{text-decoration:line-through;color:var(--muted)}.habit-actions{display:flex;gap:6px}.habit-actions button{padding:5px 8px;font-size:12px;color:var(--muted)}
+.add-row{display:flex;gap:8px;margin-top:12px}.add-row input,.modal input{width:100%;min-width:0;background:#0e1014;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:11px 12px;outline:none}.add-row input:focus,.modal input:focus{border-color:var(--green)}
+.progress-wrap{height:8px;background:#292d35;border-radius:99px;overflow:hidden;margin-top:14px}.progress{height:100%;width:0;background:var(--green);border-radius:99px;transition:width .2s}.status{display:flex;justify-content:space-between;gap:10px;margin-top:8px;font-size:12px;color:var(--muted)}
+.legend{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:11px}.key{display:inline-flex;align-items:center;gap:5px}.dot{width:9px;height:9px;border-radius:3px;display:inline-block}
+.heat-scroll{overflow-x:auto;padding-bottom:7px}.heatmap{min-width:760px}.months{display:grid;grid-template-columns:repeat(12,1fr);margin-left:36px;color:var(--muted);font-size:11px;margin-bottom:8px}.weeks{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px}.week{display:grid;grid-template-rows:repeat(7,11px);gap:4px}.day{width:100%;height:11px;border-radius:3px;background:#252932;position:relative}.day.empty{background:transparent}.day.good{background:var(--green)}.day.partial{background:var(--yellow)}.day.missed{background:#343943}.day.future{background:#1a1d23}.day.today{outline:1px solid #fff;outline-offset:2px}.day:hover:after{content:attr(data-tip);position:absolute;z-index:4;bottom:16px;left:50%;transform:translateX(-50%);white-space:nowrap;background:#303641;color:white;padding:5px 7px;border-radius:6px;font-size:10px}
+.week-labels{float:left;display:grid;grid-template-rows:repeat(7,11px);gap:4px;margin-right:7px;color:var(--muted);font-size:9px}
+.streak-note{margin-top:12px;color:var(--muted);font-size:12px}
+dialog{border:1px solid var(--line);border-radius:16px;background:#171a20;color:var(--text);width:min(420px,calc(100% - 30px));padding:20px;box-shadow:0 20px 70px #0009}dialog::backdrop{background:#0009}.modal h3{margin:0 0 7px}.modal p{color:var(--muted);font-size:13px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:15px}
+footer{text-align:center;color:#6f7682;font-size:11px;margin-top:22px}
+@media(max-width:600px){.wrap{padding:20px 14px 45px}.stats{gap:8px}.stat{padding:12px}.stat strong{font-size:21px}.panel{padding:14px}.top{align-items:flex-start}.today{text-align:right}.habit{padding:10px}.habit-actions button{padding:5px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><div class="brand">DAILY GRID</div><div class="today" id="todayLabel"></div></div>
+  <h1>Show up every day.</h1>
+  <p class="sub">Your habits, your checklist, your year at a glance.</p>
+  <div class="stats">
+    <div class="stat"><small>Current streak</small><strong id="streak">0 days</strong></div>
+    <div class="stat"><small>Best streak</small><strong id="best">0 days</strong></div>
+    <div class="stat"><small>Today's progress</small><strong id="percent">0%</strong></div>
+  </div>
+  <section class="panel">
+    <div class="section-head"><h2 id="checklistTitle">Today's checklist</h2><span class="muted" id="dateLong"></span></div>
+    <div class="day-list" id="habitList"></div>
+    <form class="add-row" id="addForm"><input id="newHabit" maxlength="60" placeholder="Add a daily habit…" aria-label="New habit"><button class="primary" type="submit">Add</button></form>
+    <div class="progress-wrap"><div class="progress" id="progress"></div></div>
+    <div class="status"><span id="progressText">0 of 0 completed</span><span id="dayStatus">Add a habit to get started</span></div>
+  </section>
+  <section class="panel">
+    <div class="section-head"><h2 id="yearTitle">Your year</h2><div style="display:flex;gap:7px"><button id="prevYear" aria-label="Previous year">‹</button><button id="nextYear" aria-label="Next year">›</button></div></div>
+    <div class="legend"><span class="key"><i class="dot" style="background:var(--green)"></i>All done</span><span class="key"><i class="dot" style="background:var(--yellow)"></i>Partially done</span><span class="key"><i class="dot" style="background:#343943"></i>Missed</span><span class="key"><i class="dot" style="background:#1a1d23"></i>Future</span></div>
+    <div class="heat-scroll" style="margin-top:16px"><div class="heatmap" id="heatmap"></div></div>
+    <div class="streak-note">Green = every habit checked. Yellow = some checked, but not all (streak pauses/breaks). Grey = no completed habits.</div>
+  </section>
+  <footer>Your data stays in this browser on this device. Use Export backup to save a copy.</footer>
+  <div style="display:flex;justify-content:center;gap:8px;flex-wrap:wrap"><button id="exportBtn">Export backup</button><button id="importBtn">Import backup</button><input id="importFile" type="file" accept="application/json" hidden></div>
+</div>
+<dialog id="editDialog"><form method="dialog" class="modal" id="editForm"><h3>Edit habit</h3><p>Change the name of this daily habit.</p><input id="editInput" maxlength="60"><div class="modal-actions"><button value="cancel">Cancel</button><button class="primary" id="saveEdit" value="save">Save</button></div></form></dialog>
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const todayKey=()=>{const d=new Date();return key(d)};
+const key=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(d,n)=>{let x=new Date(d);x.setDate(x.getDate()+n);return x};
+const defaultData={habits:[],checks:{},year:new Date().getFullYear()};
+let data;try{data=JSON.parse(window.localStorage.getItem('dailyGridData'))||defaultData}catch{data=defaultData}
+let storageAvailable=true;
+try{const testKey='__dailyGridTest';window.localStorage.setItem(testKey,'1');window.localStorage.removeItem(testKey)}catch{storageAvailable=false}
+data.habits=Array.isArray(data.habits)?data.habits:[];data.checks=data.checks||{};
+let editId=null;
+const save=()=>{try{window.localStorage.setItem('dailyGridData',JSON.stringify(data));storageAvailable=true}catch{storageAvailable=false}};
+const completed=(date)=>{const ids=data.habits.map(h=>h.id);const checks=data.checks[date]||{};return {total:ids.length,done:ids.filter(id=>checks[id]).length}};
+const dayState=date=>{const {total,done}=completed(date);if(!total)return 'future';if(done===total)return 'good';if(done>0)return 'partial';return 'missed'};
+const dayCount=(d)=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());return Math.floor(x/86400000)};
+function streaks(){
+ const today=todayKey();let current=0,best=0,run=0;
+ const start=new Date();start.setFullYear(start.getFullYear()-2);
+ for(let d=new Date(start.getFullYear(),start.getMonth(),start.getDate());d<=new Date();d=addDays(d,1)){
+  const k=key(d), state=dayState(k);
+  if(state==='good'){run++;best=Math.max(best,run)}else run=0;
+ }
+ let cursor=parse(today);
+ if(dayState(today)!=='good')cursor=addDays(cursor,-1);
+ while(dayState(key(cursor))==='good'){current++;cursor=addDays(cursor,-1)}
+ return {current,best};
+}
+function renderToday(){
+ const now=new Date(),k=todayKey(),{total,done}=completed(k),pct=total?Math.round(done/total*100):0;
+ $('todayLabel').textContent=now.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+ $('dateLong').textContent=now.toLocaleDateString(undefined,{month:'long',day:'numeric'});
+ $('checklistTitle').textContent="Today's checklist";
+ $('habitList').innerHTML='';
+ data.habits.forEach(h=>{
+  const row=document.createElement('div');row.className='habit';
+  const cb=document.createElement('input');cb.type='checkbox';cb.checked=!!(data.checks[k]&&data.checks[k][h.id]);cb.setAttribute('aria-label','Complete '+h.name);
+  cb.addEventListener('change',()=>{data.checks[k]=data.checks[k]||{};data.checks[k][h.id]=cb.checked;save();render()});
+  const name=document.createElement('span');name.className='habit-name'+(cb.checked?' done':'');name.textContent=h.name;
+  const actions=document.createElement('div');actions.className='habit-actions';
+  const edit=document.createElement('button');edit.textContent='Edit';edit.addEventListener('click',()=>openEdit(h));
+  const del=document.createElement('button');del.textContent='Delete';del.className='danger';del.addEventListener('click',()=>{if(confirm(`Delete "${h.name}"? Its past checkmarks will no longer count.`)){data.habits=data.habits.filter(x=>x.id!==h.id);Object.values(data.checks).forEach(c=>delete c[h.id]);save();render()}});
+  actions.append(edit,del);row.append(cb,name,actions);$('habitList').append(row);
+ });
+ $('percent').textContent=pct+'%';$('progress').style.width=pct+'%';$('progressText').textContent=`${done} of ${total} completed`;
+ $('dayStatus').textContent=!total?'Add a habit to get started':done===total?'Perfect day — streak continues!':done?'Partially complete — finish the list to keep your streak.':'No habits checked yet';
+ if(!storageAvailable)$('dayStatus').textContent+=' (Browser storage unavailable: progress may not survive closing this page.)';
+ const s=streaks();$('streak').textContent=s.current+' '+(s.current===1?'day':'days');$('best').textContent=s.best+' '+(s.best===1?'day':'days');
+}
+function renderHeat(){
+ const y=data.year||new Date().getFullYear();$('yearTitle').textContent=y+' overview';
+ const start=new Date(y,0,1),end=new Date(y,11,31);
+ const gridStart=addDays(start,-start.getDay()),gridEnd=addDays(end,6-end.getDay());
+ let html='<div class="months">'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].map(m=>`<span>${m}</span>`).join('')+'</div><div class="week-labels"><span>Sun</span><span></span><span>Tue</span><span></span><span>Thu</span><span></span><span>Sat</span></div><div class="weeks">';
+ for(let w=new Date(gridStart);w<=gridEnd;w=addDays(w,7)){
+  html+='<div class="week">';
+  for(let i=0;i<7;i++){
+   const d=addDays(w,i),k=key(d),inYear=d.getFullYear()===y,future=dayCount(d)>dayCount(new Date());
+   let cls=!inYear?'empty':future?'future':dayState(k);
+   if(k===todayKey())cls+=' today';
+   const {total,done}=completed(k);
+   const tip=inYear?`${d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}: ${done}/${total} habits`: '';
+   html+=`<div class="day ${cls}" ${inYear?`data-tip="${tip}"`:''}></div>`;
+  }html+='</div>';
+ }html+='</div>';$('heatmap').innerHTML=html;
+}
+function render(){renderToday();renderHeat()}
+function addHabit(){const name=$('newHabit').value.trim();if(!name){$('newHabit').focus();return}if(data.habits.some(h=>h.name.toLowerCase()===name.toLowerCase())){alert('That habit is already on your list.');return}data.habits.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),name});$('newHabit').value='';save();render();$('newHabit').focus()}
+$('addForm').addEventListener('submit',e=>{e.preventDefault();addHabit()});
+$('addForm').querySelector('button[type="submit"]').addEventListener('click',e=>{e.preventDefault();addHabit()});
+function openEdit(h){editId=h.id;$('editInput').value=h.name;$('editDialog').showModal();$('editInput').focus()}
+$('editForm').addEventListener('submit',e=>{if(e.submitter&&e.submitter.id==='saveEdit'){e.preventDefault();const h=data.habits.find(x=>x.id===editId);const name=$('editInput').value.trim();if(h&&name){h.name=name;save();$('editDialog').close();render()}}});
+$('prevYear').onclick=()=>{data.year--;save();renderHeat()};$('nextYear').onclick=()=>{data.year++;save();renderHeat()};
+$('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='daily-grid-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const v=JSON.parse(await f.text());if(!Array.isArray(v.habits)||!v.checks)throw Error();data=v;save();render();alert('Backup imported.')}catch{alert('That backup file could not be read.')}e.target.value=''};
+if(!data.year)data.year=new Date().getFullYear();
+render();
+})();
+</script>
+</body></html>
